@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>آزمون جامع هوش و استعداد — پایه ششم</title>
+<style>
+  * { box-sizing: border-box; font-family: Tahoma, Vazirmatn, sans-serif; }
+  body { background: #f0f4f8; margin: 0; padding: 20px; color: #1a202c; }
+  .container { max-width: 800px; margin: 0 auto; background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+  h1 { text-align: center; font-size: 22px; margin-bottom: 8px; }
+  .sub { text-align: center; color: #718096; font-size: 14px; margin-bottom: 20px; }
+  .timer { position: sticky; top: 10px; background: #2b6cb0; color: #fff; padding: 10px 16px; border-radius: 10px; text-align: center; font-size: 18px; font-weight: bold; margin-bottom: 20px; z-index: 10; }
+  .timer.warn { background: #c53030; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: 0.7; } }
+  .q { background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  .q .num { font-weight: bold; color: #2b6cb0; margin-bottom: 8px; }
+  .q .text { margin-bottom: 12px; line-height: 1.8; }
+  .opt { display: block; padding: 10px 14px; margin: 6px 0; border: 2px solid #e2e8f0; border-radius: 10px; cursor: pointer; transition: 0.2s; background: #fff; }
+  .opt:hover { border-color: #90cdf4; background: #ebf8ff; }
+  .opt.correct { border-color: #38a169; background: #f0fff4; }
+  .opt.wrong { border-color: #e53e3e; background: #fff5f5; }
+  .opt.disabled { pointer-events: none; opacity: 0.85; }
+  .feedback { margin-top: 8px; font-size: 14px; font-weight: bold; }
+  .feedback.ok { color: #38a169; }
+  .feedback.no { color: #e53e3e; }
+  table { border-collapse: collapse; margin: 10px 0; }
+  td, th { border: 1px solid #cbd5e0; padding: 6px 14px; text-align: center; }
+  button { background: #2b6cb0; color: #fff; border: none; padding: 12px 24px; border-radius: 10px; font-size: 16px; cursor: pointer; width: 100%; margin-top: 16px; }
+  button:hover { background: #2c5282; }
+  button:disabled { background: #a0aec0; cursor: not-allowed; }
+  .result { display: none; }
+  .result h2 { text-align: center; color: #2b6cb0; }
+  .card { background: #f7fafc; border-radius: 12px; padding: 16px; margin: 12px 0; }
+  .row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; }
+  .row:last-child { border-bottom: none; }
+  .big { font-size: 28px; font-weight: bold; color: #2b6cb0; text-align: center; }
+  .lock { text-align: center; padding: 40px 20px; }
+  .lock input { padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 16px; width: 100%; max-width: 300px; margin: 10px 0; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- صفحهٔ قفل ورود -->
+  <div id="lockScreen" class="lock">
+    <h1>آزمون جامع هوش و استعداد</h1>
+    <p class="sub">پایه ششم | ۲۸ سؤال | ۵۰ دقیقه</p>
+    <p>برای شروع، نام خود را وارد کنید. توجه: فقط یک بار می‌توانید وارد شوید و پس از شروع، امکان بازگشت نیست.</p>
+    <input type="text" id="studentName" placeholder="نام و نام خانوادگی">
+    <button onclick="startExam()">شروع آزمون</button>
+    <p id="lockMsg" style="color:#e53e3e; margin-top:10px;"></p>
+  </div>
+
+  <!-- صفحهٔ آزمون -->
+  <div id="examScreen" style="display:none;">
+    <div class="timer" id="timer">۵۰:۰۰</div>
+    <div id="questions"></div>
+    <button id="finishBtn" onclick="finishExam()" disabled>پایان آزمون و مشاهدهٔ کارنامه</button>
+  </div>
+
+  <!-- صفحهٔ کارنامه -->
+  <div id="resultScreen" class="result">
+    <h2>کارنامهٔ آزمون</h2>
+    <div class="card">
+      <div class="row"><span>نام دانش‌آموز:</span><span id="rName"></span></div>
+      <div class="row"><span>تعداد درست:</span><span id="rCorrect"></span></div>
+      <div class="row"><span>تعداد غلط:</span><span id="rWrong"></span></div>
+      <div class="row"><span>تعداد بی‌پاسخ:</span><span id="rBlank"></span></div>
+      <div class="row"><span>نمرهٔ خام (از ۱۱۲):</span><span id="rRaw"></span></div>
+      <div class="row"><span>تعداد تصحیح‌شده (هر ۳ غلط یک درست):</span><span id="rAdj"></span></div>
+      <div class="row"><span>نمرهٔ تصحیح‌شده (از ۱۰۰):</span><span id="rScore"></span></div>
+    </div>
+    <div class="card">
+      <div class="big" id="rTaraz"></div>
+      <div style="text-align:center; color:#718096;">تراز</div>
+    </div>
+    <div class="card">
+      <h3>تحلیل بخش‌ها</h3>
+      <div class="row"><span>هوش کلامی (۱۵ سؤال):</span><span id="rSec1"></span></div>
+      <div class="row"><span>ریاضی و منطق (۱۰ سؤال):</span><span id="rSec2"></span></div>
+      <div class="row"><span>منطق و استدلال (۳ سؤال):</span><span id="rSec3"></span></div>
+    </div>
+    <div class="card">
+      <h3>تحلیل و پیشنهاد</h3>
+      <p id="rAnalysis"></p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ==================== داده‌های سؤالات ====================
+const questions = [
+  // بخش ۱: هوش کلامی (۱-۱۵)
+  { sec:1, text:"رابطهٔ «دکمه» به «پیراهن» مانند کدام گزینه است؟", opts:["قفل به کلید","بند به کفش","چرخ به جاده","جلد به کتابخانه"], ans:1 },
+  { sec:1, text:"رابطهٔ «خشکسالی» به «کمبود محصول» مانند کدام گزینه است؟", opts:["بارندگی به جاری شدن رودخانه","بی‌دقتی به اشتباه","مطالعه به آگاهی","ورزش به سلامتی"], ans:1 },
+  { sec:1, text:"کدام گزینه با سه واژهٔ دیگر رابطهٔ معنایی متفاوتی دارد؟", opts:["پزشک ـ بیمار","معلم ـ دانش‌آموز","فروشنده ـ خریدار","نویسنده ـ کتاب"], ans:3 },
+  { sec:1, text:"کدام واژه با «کهنه»، «قدیمی» و «دیرینه» هم‌معنی است؟", opts:["فرسوده","باستانی","ناپایدار","معمولی"], ans:1 },
+  { sec:1, text:"کدام گزینه متضاد هر دو واژهٔ «مقتصد» و «صرفه‌جو» است؟", opts:["ولخرج","بخشنده","نیازمند","بی‌تفاوت"], ans:0 },
+  { sec:1, text:"در کدام گزینه تمام واژه‌ها هم‌خانواده هستند؟", opts:["علم، عالم، معلوم، تعلیم","صبر، صابر، صبور، صدا","نظم، منظم، ناظم، نظر","فتح، فاتح، مفتوح، فطرت"], ans:0 },
+  { sec:1, text:"کدام واژه با وارونه شدن، یک واژهٔ معنادار دیگر می‌سازد؟", opts:["تاب","رام","شیر","کتاب"], ans:1 },
+  { sec:1, text:"کدام گزینه فقط از حروف بی‌نقطه تشکیل شده است؟", opts:["سلامت","مسافر","سرما","مهتاب"], ans:2 },
+  { sec:1, text:"کدام واژه تمام حروفش نقطه‌دار هستند؟", opts:["خفیف","شفیق","زنبق","تشخیص"], ans:2 },
+  { sec:1, text:"کدام واژه از نظر تعداد حروف بی‌نقطه با سه گزینهٔ دیگر تفاوت دارد؟", opts:["مادر","سرما","بهار","سلام"], ans:2 },
+  { sec:1, text:"کدام واژه با توجه به جایگاه حروف در الفبای فارسی، از چپ به راست ترتیب صعودی دارد؟", opts:["تحصن","تراز","شرافت","پرواز"], ans:0 },
+  { sec:1, text:"کدام گزینه با رابطهٔ «چاقو : بریدن» مشابه‌تر است؟", opts:["مداد : نوشتن","کاغذ : کتاب","میز : چوب","درخت : سایه"], ans:0 },
+  { sec:1, text:"کدام گزینه رابطهٔ «کل به جزء» را نشان می‌دهد؟", opts:["برگ به درخت","کتاب به فصل","انگشت به دست","چرخ به خودرو"], ans:1 },
+  { sec:1, text:"کدام گزینه با واژهٔ «راهب» مترادف است؟", opts:["جهانگرد","گوشه‌نشین","فرمانروا","بازرگان"], ans:1 },
+  { sec:1, text:"کدام واژه از نظر ساختار حروف با سه گزینهٔ دیگر متفاوت است؟", opts:["خفیف","زنبق","شفیق","مشیت"], ans:3 },
+
+  // بخش ۲: ریاضی و منطق (۱۶-۲۵)
+  { sec:2, text:"ماتریس A = [[۱، ۲]، [۳، ۴]] است. مجموع عناصر روی قطر فرعی (بالا-راست و پایین-چپ) چقدر است؟", opts:["۴","۵","۶","۷"], ans:1 },
+  { sec:2, text:"در جدول جادویی زیر، مجموع هر سطر، ستون و قطر برابر است. عدد خالی (?) چند است؟<br><table><tr><td>۸</td><td>۱</td><td>۶</td></tr><tr><td>۳</td><td>۵</td><td>۷</td></tr><tr><td>۴</td><td>?</td><td>۲</td></tr></table>", opts:["۸","۹","۱۰","۱۱"], ans:1 },
+  { sec:2, text:"در جدول زیر، هر خانه برابر مجموع خانهٔ بالای خود و خانهٔ سمت چپ خود است. عدد خالی (?) چند است؟<br><table><tr><td>۱</td><td>۱</td><td>۱</td><td>۱</td></tr><tr><td>۱</td><td>۲</td><td>۳</td><td>۴</td></tr><tr><td>۱</td><td>۳</td><td>۶</td><td>?</td></tr></table>", opts:["۸","۹","۱۰","۱۲"], ans:2 },
+  { sec:2, text:"در جدول ضرب ۵×۵، چند حاصل‌ضرب متمایز وجود دارد؟", opts:["۱۲","۱۳","۱۴","۱۵"], ans:2 },
+  { sec:2, text:"از روبه‌رو به یک ردیف ستون نگاه می‌کنیم. ارتفاع ستون‌ها ۲، ۴ و ۱ است. در نمای روبه‌رو چند مربع دیده می‌شود؟", opts:["۵","۶","۷","۸"], ans:2 },
+  { sec:2, text:"یک مکعب ۳×۳×۳ رنگ‌شده است. چند مکعب کوچک هیچ وجهی روی سطح بیرونی ندارد؟", opts:["۰","۱","۶","۸"], ans:1 },
+  { sec:2, text:"یک مکعب ۳×۳×۳ رنگ‌شده است. چند مکعب کوچک دقیقاً دو وجه رنگی دارد؟", opts:["۶","۸","۱۲","۲۴"], ans:2 },
+  { sec:2, text:"یک مکعب بزرگ ۳×۳×۳ را از یک گوشه می‌بینیم، سه وجه آن رو به دوربین است. چند مکعب کوچک حداقل یک وجه رنگی رو به دوربین دارند؟", opts:["۱۷","۱۸","۱۹","۲۷"], ans:2 },
+  { sec:2, text:"یک پلکان ۴ پله‌ای با ارتفاع ستون‌های ۱، ۲، ۳ و ۴. از روبه‌رو چند مربع دیده می‌شود؟", opts:["۸","۹","۱۰","۱۲"], ans:2 },
+  { sec:2, text:"پنج مثلث متساوی‌الاضلاع ردیفی کنار هم، هر کدام یک ضلع مشترک با بعدی. چند چوب‌کبریت لازم است؟", opts:["۹","۱۰","۱۱","۱۵"], ans:2 },
+
+  // بخش ۳: منطق و استدلال (۲۶-۲۸)
+  { sec:3, text:"در یک جزیره، بعضی افراد همیشه راست می‌گویند و بعضی همیشه دروغ می‌گویند. علی می‌گوید: «بهرام همیشه دروغ می‌گوید.» بهرام می‌گوید: «هر دوی ما راستگو هستیم.» کدام حالت درست است؟", opts:["هر دو راستگو هستند","هر دو دروغگو هستند","علی راستگو و بهرام دروغگو است","علی دروغگو و بهرام راستگو است"], ans:2 },
+  { sec:3, text:"با چهار رنگ قرمز، آبی، زرد و سبز می‌خواهیم سه پرچم پشت سر هم بسازیم. هر پرچم یک رنگ دارد و هیچ دو پرچم مجاور نباید هم‌رنگ باشند. چند حالت مختلف می‌توان ساخت؟", opts:["۲۴","۳۶","۴۸","۶۴"], ans:1 },
+  { sec:3, text:"سه جعبه داریم: یکی فقط سیب، یکی فقط پرتقال، یکی مخلوط. برچسب‌ها «سیب»، «پرتقال» و «مخلوط» هستند اما هر سه اشتباه‌اند. با برداشتن تنها یک میوه از کدام جعبه می‌توان محتویات هر سه را مشخص کرد؟", opts:["جعبه دارای برچسب سیب","جعبه دارای برچسب پرتقال","جعبه دارای برچسب مخلوط","از هیچ‌کدام نمی‌توان تشخیص داد"], ans:2 }
+];
+
+const EXAM_DURATION = 50 * 60; // ۵۰ دقیقه به ثانیه
+let answers = new Array(questions.length).fill(null);
+let timeLeft = EXAM_DURATION;
+let timerInterval = null;
+
+// ==================== قفل ورود ====================
+window.onload = function() {
+  if (localStorage.getItem('examTaken') === 'true') {
+    document.getElementById('lockScreen').innerHTML = '<h1>شما قبلاً در این آزمون شرکت کرده‌اید.</h1><p class="sub">امکان ورود مجدد وجود ندارد.</p>';
+  }
+};
+
+function startExam() {
+  const name = document.getElementById('studentName').value.trim();
+  if (!name) {
+    document.getElementById('lockMsg').textContent = 'لطفاً نام خود را وارد کنید.';
+    return;
+  }
+  if (localStorage.getItem('examTaken') === 'true') {
+    document.getElementById('lockMsg').textContent = 'شما قبلاً شرکت کرده‌اید.';
+    return;
+  }
+  localStorage.setItem('examTaken', 'true');
+  localStorage.setItem('studentName', name);
+  document.getElementById('lockScreen').style.display = 'none';
+  document.getElementById('examScreen').style.display = 'block';
+  renderQuestions();
+  startTimer();
+}
+
+// ==================== رندر سؤالات ====================
+function renderQuestions() {
+  const container = document.getElementById('questions');
+  questions.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'q';
+    let html = `<div class="num">سؤال ${i+1}</div><div class="text">${q.text}</div>`;
+    q.opts.forEach((opt, j) => {
+      const label = ['الف','ب','ج','د'][j];
+      html += `<div class="opt" id="opt-${i}-${j}" onclick="selectOption(${i}, ${j})">${label}) ${opt}</div>`;
+    });
+    html += `<div class="feedback" id="fb-${i}"></div>`;
+    div.innerHTML = html;
+    container.appendChild(div);
+  });
+}
+
+// ==================== انتخاب گزینه ====================
+function selectOption(qIndex, optIndex) {
+  if (answers[qIndex] !== null) return; // قبلاً پاسخ داده
+  answers[qIndex] = optIndex;
+  const q = questions[qIndex];
+  const correct = q.ans;
+
+  // غیرفعال کردن همه گزینه‌ها
+  q.opts.forEach((_, j) => {
+    const el = document.getElementById(`opt-${qIndex}-${j}`);
+    el.classList.add('disabled');
+    if (j === correct) el.classList.add('correct');
+    if (j === optIndex && optIndex !== correct) el.classList.add('wrong');
+  });
+
+  const fb = document.getElementById(`fb-${qIndex}`);
+  if (optIndex === correct) {
+    fb.textContent = '✓ پاسخ صحیح';
+    fb.className = 'feedback ok';
+  } else {
+    fb.textContent = `✗ پاسخ صحیح: ${['الف','ب','ج','د'][correct]}) ${q.opts[correct]}`;
+    fb.className = 'feedback no';
+  }
+
+  // فعال‌سازی دکمهٔ پایان وقتی همه پاسخ داده شدند
+  if (answers.every(a => a !== null)) {
+    document.getElementById('finishBtn').disabled = false;
+  }
+}
+
+// ==================== تایمر ====================
+function startTimer() {
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    const m = Math.floor(timeLeft / 60);
+    const s = timeLeft % 60;
+    const t = document.getElementById('timer');
+    t.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    if (timeLeft <= 300) t.classList.add('warn');
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      finishExam();
+    }
+  }, 1000);
+}
+
+// ==================== پایان و کارنامه ====================
+function finishExam() {
+  clearInterval(timerInterval);
+  document.getElementById('examScreen').style.display = 'none';
+  document.getElementById('resultScreen').style.display = 'block';
+
+  const name = localStorage.getItem('studentName') || '—';
+  let correct = 0, wrong = 0, blank = 0;
+  const secCorrect = {1:0, 2:0, 3:0};
+
+  questions.forEach((q, i) => {
+    if (answers[i] === null) blank++;
+    else if (answers[i] === q.ans) { correct++; secCorrect[q.sec]++; }
+    else wrong++;
+  });
+
+  const raw = correct * 4;
+  const adjusted = correct - wrong / 3;
+  const score = Math.max(0, (adjusted / questions.length) * 100);
+  const taraz = 5000 + 1000 * (score - 50) / 25;
+
+  document.getElementById('rName').textContent = name;
+  document.getElementById('rCorrect').textContent = correct;
+  document.getElementById('rWrong').textContent = wrong;
+  document.getElementById('rBlank').textContent = blank;
+  document.getElementById('rRaw').textContent = raw + ' از ' + (questions.length * 4);
+  document.getElementById('rAdj').textContent = adjusted.toFixed(2);
+  document.getElementById('rScore').textContent = score.toFixed(1) + ' از ۱۰۰';
+  document.getElementById('rTaraz').textContent = Math.round(taraz);
+
+  document.getElementById('rSec1').textContent = secCorrect[1] + ' از ۱۵';
+  document.getElementById('rSec2').textContent = secCorrect[2] + ' از ۱۰';
+  document.getElementById('rSec3').textContent = secCorrect[3] + ' از ۳';
+
+  // تحلیل
+  let analysis = '';
+  if (score >= 80) analysis = 'عملکرد عالی! تسلط بالایی روی مفاهیم داری.';
+  else if (score >= 60) analysis = 'عملکرد خوب. با تمرین بیشتر روی بخش‌های ضعیف‌تر می‌توانی بهتر شوی.';
+  else if (score >= 40) analysis = 'عملکرد متوسط. پیشنهاد می‌شود روی بخش‌هایی که اشتباه بیشتری داشتی تمرکز کنی.';
+  else analysis = 'نیاز به تمرین بیشتر داری. مفاهیم پایه را مرور کن و سؤالات مشابه را دوباره حل کن.';
+  if (secCorrect[1] < 8) analysis += ' در هوش کلامی نیاز به تقویت داری.';
+  if (secCorrect[2] < 5) analysis += ' در ریاضی و منطق نیاز به تمرین بیشتر داری.';
+  if (secCorrect[3] < 2) analysis += ' در منطق و استدلال تمرین بیشتری لازم است.';
+  document.getElementById('rAnalysis').textContent = analysis;
+}
+</script>
+</body>
+</html>
